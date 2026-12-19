@@ -9,6 +9,23 @@ HTMLAnchorElement.prototype.click = function click(this: HTMLAnchorElement) {
   return originalClick.call(this);
 };
 
+// jsdom 31 implements URL.createObjectURL/revokeObjectURL against its own
+// Blob internals, but vitest's jsdom environment exposes Node's Blob to test
+// code, so the call throws on a missing internal buffer. Stub both methods
+// unconditionally (a typeof guard does NOT work: the methods exist under
+// vitest yet still throw on the Node Blob). The exporter tests stub the whole
+// canvas/Image/toBlob plumbing, so the fake URL string is never fetched.
+Object.defineProperty(URL, 'createObjectURL', {
+  value: () => 'blob:mock-object-url',
+  writable: true,
+  configurable: true,
+});
+Object.defineProperty(URL, 'revokeObjectURL', {
+  value: () => {},
+  writable: true,
+  configurable: true,
+});
+
 if (!Blob.prototype.text) {
   Object.defineProperty(Blob.prototype, 'text', {
     value: function text(this: Blob): Promise<string> {
